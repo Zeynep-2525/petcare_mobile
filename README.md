@@ -48,34 +48,28 @@ Uygulama verileri cihaz üzerinde ilişkisel **SQLite** tablolarında tutulmakta
 ## 📂 Proje Klasör Yapısı
 
 ```text
-assets/
-└── data/
-    └── vaccines_template.json      # Türlere göre otomatik aşı şablonları
 lib/
 ├── main.dart
 ├── core/
 │   └── theme/
-│       └── app_theme.dart          # Material 3 renk paleti ve tema yapılandırması
-├── models/                         # Veri modelleri
-│   ├── pet.dart
-│   ├── weight_log.dart
-│   ├── care_event.dart
-│   └── daily_log.dart
-├── services/                       # Veritabanı, bildirim, medya ve demo servisleri
-│   ├── database_helper.dart
-│   ├── notification_service.dart
-│   ├── image_service.dart
-│   └── seed_service.dart
-├── providers/                      # State management sınıfları
+│       └── app_theme.dart
+├── models/
+├── services/
+├── providers/
 │   ├── pet_provider.dart
+│   ├── tracking_provider.dart
 │   └── care_provider.dart
-├── screens/                        # Uygulama ekranları
+├── database/
+│   ├── pet_dao.dart
+│   ├── tracking_dao.dart
+│   └── care_dao.dart
+├── screens/
 │   ├── home/
 │   ├── profile/
 │   ├── stats/
 │   ├── calendar/
 │   └── settings/
-└── widgets/                        # Ortak arayüz bileşenleri
+└── widgets/
 ```
 ## 🚀 Kurulum ve Çalıştırma
 Projeyi yerel ortamınızda çalıştırmak için:
