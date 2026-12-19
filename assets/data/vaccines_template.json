@@ -1,0 +1,102 @@
+{
+    "cat": [
+      {
+        "title": "İç parazit uygulaması",
+        "type": "medicine",
+        "offset_days": 14,
+        "notes": "Önerilen başlangıç tarihidir. Ürün ve doz için veteriner hekime danışın."
+      },
+      {
+        "title": "Karma aşı (1. doz)",
+        "type": "vaccine",
+        "offset_days": 56,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Karma aşı (2. doz)",
+        "type": "vaccine",
+        "offset_days": 84,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Kuduz aşısı",
+        "type": "vaccine",
+        "offset_days": 112,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Genel sağlık kontrolü",
+        "type": "vet",
+        "offset_days": 180,
+        "notes": "Rutin veteriner muayenesi."
+      },
+      {
+        "title": "Yıllık karma aşı hatırlatması",
+        "type": "vaccine",
+        "offset_days": 365,
+        "notes": "Önerilen tarihtir. Veteriner hekime danışın."
+      },
+      {
+        "title": "Yıllık kuduz aşısı hatırlatması",
+        "type": "vaccine",
+        "offset_days": 477,
+        "notes": "Önerilen tarihtir. Veteriner hekime danışın."
+      }
+    ],
+    "dog": [
+      {
+        "title": "İç parazit uygulaması",
+        "type": "medicine",
+        "offset_days": 14,
+        "notes": "Önerilen başlangıç tarihidir. Ürün ve doz için veteriner hekime danışın."
+      },
+      {
+        "title": "Karma aşı (1. doz)",
+        "type": "vaccine",
+        "offset_days": 42,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Karma aşı (2. doz)",
+        "type": "vaccine",
+        "offset_days": 63,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Karma aşı (3. doz)",
+        "type": "vaccine",
+        "offset_days": 84,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Kuduz aşısı",
+        "type": "vaccine",
+        "offset_days": 98,
+        "notes": "Önerilen tarihtir. Veteriner hekim kontrolünde uygulanmalıdır."
+      },
+      {
+        "title": "Dış parazit uygulaması",
+        "type": "medicine",
+        "offset_days": 60,
+        "notes": "Ürün ve doz için veteriner hekime danışın."
+      },
+      {
+        "title": "Genel sağlık kontrolü",
+        "type": "vet",
+        "offset_days": 180,
+        "notes": "Rutin veteriner muayenesi."
+      },
+      {
+        "title": "Yıllık karma aşı hatırlatması",
+        "type": "vaccine",
+        "offset_days": 365,
+        "notes": "Önerilen tarihtir. Veteriner hekime danışın."
+      },
+      {
+        "title": "Yıllık kuduz aşısı hatırlatması",
+        "type": "vaccine",
+        "offset_days": 463,
+        "notes": "Önerilen tarihtir. Veteriner hekime danışın."
+      }
+    ]
+  }

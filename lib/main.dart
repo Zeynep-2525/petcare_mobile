@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/pet_provider.dart';
 import 'providers/tracking_provider.dart';
+import 'providers/care_provider.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/calendar/calendar_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'screens/stats/stats_screen.dart';
@@ -26,6 +28,7 @@ class PetCareApp extends StatelessWidget {
       providers: [
         // Evcil hayvan listesi ve aktif hayvan; uygulama açılınca yüklenir.
         ChangeNotifierProvider(create: (_) => PetProvider()..loadPets()),
+
         // Günlük tüketim ve kilo takibi; PetProvider'daki aktif hayvan her
         // değiştiğinde update çalışır ve TrackingProvider o hayvanın
         // verilerini yükler.
@@ -35,7 +38,21 @@ class PetCareApp extends StatelessWidget {
               (_, petProvider, trackingProvider) =>
                   trackingProvider!..setPet(petProvider.selectedPet),
         ),
-        // CareProvider (Kişi 3) hazır olunca buraya eklenecek.
+
+        // Kişi 3: Aktif hayvanın bakım kayıtlarını yönetir.
+        ChangeNotifierProxyProvider<PetProvider, CareProvider>(
+          create: (_) => CareProvider(),
+          update: (_, petProvider, careProvider) {
+            final provider = careProvider!;
+            final petId = petProvider.selectedPet?.id;
+
+            if (provider.activePetId != petId) {
+              provider.setActivePet(petId);
+            }
+
+            return provider;
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'PetCare',
@@ -63,11 +80,7 @@ class _MainShellState extends State<MainShell> {
   // Sekme sırası alt gezinme çubuğundaki sırayla aynıdır.
   static const List<Widget> _tabs = [
     HomeScreen(),
-    _ComingSoonScreen(
-      title: 'Takvim',
-      icon: Icons.calendar_month_outlined,
-      message: 'Bakım takvimi (Kişi 3) burada olacak.',
-    ),
+    CalendarScreen(),
     StatsScreen(),
     ProfileScreen(),
   ];
@@ -111,7 +124,6 @@ class _MainShellState extends State<MainShell> {
 }
 
 /// Henüz hazırlanmamış ekranlar için geçici yer tutucu.
-/// Gerçek ekranlar tamamlandıkça _tabs listesinde bununla değiştirilecek.
 class _ComingSoonScreen extends StatelessWidget {
   final String title;
   final IconData icon;
