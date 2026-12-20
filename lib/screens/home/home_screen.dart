@@ -3,11 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../models/care_event.dart';
 import '../../models/pet.dart';
+import '../../providers/care_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/tracking_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/pet_avatar.dart';
+import '../calendar/care_type_ui.dart';
 import '../profile/pet_form_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -132,8 +135,12 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return RefreshIndicator(
-      // Aşağı çekince bugünkü veriler veritabanından yeniden okunur
-      onRefresh: tracking.loadData,
+      // Aşağı çekince tüketim ve bakım verileri veritabanından yeniden okunur
+      onRefresh: () async {
+        final care = context.read<CareProvider>();
+        await tracking.loadData();
+        await care.refresh();
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -367,23 +374,57 @@ class _ConsumptionCard extends StatelessWidget {
   }
 }
 
-/// Yaklaşan bakımlar bölümü.
-/// Kişi 3'ün CareProvider sınıfı hazır olunca tamamlanmamış etkinliklerden
-/// en yakın 2-3 kayıt burada listelenecek.
+/// Yaklaşan bakımlar bölümü: CareProvider'dan gelen, aktif hayvanın
+/// tamamlanmamış en yakın 3 etkinliğini listeler.
 class _UpcomingCareSection extends StatelessWidget {
   const _UpcomingCareSection();
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final care = context.watch<CareProvider>();
+    final events = care.upcomingEvents;
+
+    if (events.isEmpty) {
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.event_note_outlined, color: colorScheme.primary),
+          title: Text(care.errorMessage ?? 'Yaklaşan bakım bulunmuyor'),
+          subtitle: const Text(
+            'Aşı, veteriner ve bakım hatırlatmaları burada görünecek.',
+          ),
+        ),
+      );
+    }
 
     return Card(
-      child: ListTile(
-        leading: Icon(Icons.event_note_outlined, color: colorScheme.primary),
-        title: const Text('Yaklaşan bakım bulunmuyor'),
-        subtitle: const Text(
-          'Aşı, veteriner ve bakım hatırlatmaları burada görünecek.',
-        ),
+      child: Column(
+        children: [for (final event in events) _UpcomingCareTile(event: event)],
+      ),
+    );
+  }
+}
+
+/// Yaklaşan tek bir bakım etkinliğinin satırı: simge, başlık, tür ve tarih.
+class _UpcomingCareTile extends StatelessWidget {
+  final CareEvent event;
+
+  const _UpcomingCareTile({required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    // Simge ve renkler takvim ekranıyla aynı yerden gelir
+    final color = careTypeColor(event.type);
+
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.15),
+        child: Icon(careTypeIcon(event.type), color: color),
+      ),
+      title: Text(event.title),
+      subtitle: Text(
+        '${careTypeLabel(event.type)} • ${formatDate(event.scheduledAt)} '
+        '${formatTime(event.scheduledAt)}',
       ),
     );
   }

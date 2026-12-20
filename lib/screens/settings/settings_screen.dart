@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/care_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/tracking_provider.dart';
+import '../../services/notification_service.dart';
 import '../../services/seed_service.dart';
 
 /// Ayarlar ekranı: demo verisi yükleme, tüm verileri sıfırlama ve
@@ -30,8 +32,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _reloadProviders() async {
     final petProvider = context.read<PetProvider>();
     final tracking = context.read<TrackingProvider>();
+    final care = context.read<CareProvider>();
     await petProvider.loadPets();
     await tracking.loadData();
+    // Takvim ve "Yaklaşan Bakımlar" da yeni duruma göre yenilenir
+    await care.setActivePet(petProvider.selectedPet?.id);
   }
 
   /// Örnek demo verilerini yükler.
@@ -102,6 +107,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// 10 saniye sonrasına bir test bildirimi kurar (gerekirse izin ister).
+  Future<void> _sendTestNotification() async {
+    setState(() => _isBusy = true);
+    try {
+      final scheduled =
+          await NotificationService.instance.scheduleTestNotification();
+      if (!mounted) return;
+      _showMessage(
+        scheduled
+            ? 'Test bildirimi yaklaşık 10 saniye sonra gelecek.'
+            : 'Bildirim kurulamadı. Bildirim iznini kontrol edin.',
+      );
+    } catch (e) {
+      if (mounted) _showMessage('Bildirim kurulamadı: $e');
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -150,16 +174,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // --- Bildirimler ---
           _SectionTitle('Bildirimler'),
-          const Card(
+          Card(
             child: ListTile(
-              leading: Icon(Icons.notifications_active_outlined),
-              title: Text('10 Saniye Sonraya Test Bildirimi Gönder'),
-              subtitle: Text(
-                'Kişi 3\'ün NotificationService sınıfı hazır olunca '
-                'etkinleşecek.',
+              leading: Icon(
+                Icons.notifications_active_outlined,
+                color: colorScheme.primary,
               ),
-              // NotificationService eklenince onTap ile etkinleştirilecek
-              enabled: false,
+              title: const Text('10 Saniye Sonraya Test Bildirimi Gönder'),
+              subtitle: const Text(
+                'Bakım hatırlatmalarının çalıştığını kontrol eder.',
+              ),
+              enabled: !_isBusy,
+              onTap: _sendTestNotification,
             ),
           ),
           const SizedBox(height: 16),
