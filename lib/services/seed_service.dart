@@ -1,11 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../database/care_dao.dart';
 import '../models/care_event.dart';
 import '../models/daily_log.dart';
 import '../models/pet.dart';
 import '../models/weight_log.dart';
 import 'database_helper.dart';
 import 'image_service.dart';
+import 'notification_service.dart';
 
 /// Demo verisi yükleme işleminin sonucu.
 enum SeedResult {
@@ -124,11 +127,13 @@ class SeedService {
   /// Tüm demo verilerini tek bir transaction içinde veritabanına aktarır.
   /// Demo hayvanlar zaten kayıtlıysa hiçbir şey eklemez (mükerrer kayıt önlenir).
   /// Bir adım bile başarısız olursa transaction tüm eklemeleri geri alır.
+  /// Kayıtlar eklendikten sonra gelecekteki etkinliklere hatırlatma kurulur.
   Future<SeedResult> loadDemoData() async {
     final db = await _dbHelper.database;
     final now = DateTime.now();
+    final savedEvents = <CareEvent>[];
 
-    return await db.transaction((txn) async {
+    final result = await db.transaction((txn) async {
       // 1. Mükerrer kontrolü: demo hayvanlardan biri zaten varsa çık
       if (await _demoDataExists(txn)) {
         return SeedResult.alreadyLoaded;
@@ -171,12 +176,37 @@ class SeedService {
 
         // 5. Örnek aşı, veteriner ve bakım etkinlikleri
         for (final event in _demoCareEvents(petId, pet, now)) {
-          await txn.insert('care_events', event.toMap());
+          final eventId = await txn.insert('care_events', event.toMap());
+          savedEvents.add(event.copyWith(id: eventId));
         }
       }
 
       return SeedResult.loaded;
     });
+
+    await _scheduleReminders(savedEvents);
+    return result;
+  }
+
+  /// Tamamlanmamış etkinlikler için bildirim kurar ve numarasını kaydeder.
+  /// İzin verilmezse veya hata olursa demo verileri yine de yüklü kalır.
+  Future<void> _scheduleReminders(List<CareEvent> events) async {
+    if (events.isEmpty) return;
+
+    try {
+      final notifications = NotificationService.instance;
+      // İzin bir kez istenir; reddedilirse her etkinlikte tekrar sorulmaz
+      if (!await notifications.requestPermission()) return;
+
+      final careDao = CareDao(dbHelper: _dbHelper);
+      for (final event in events.where((e) => !e.isCompleted)) {
+        if (await notifications.scheduleNotification(event)) {
+          await careDao.updateNotificationId(event.id!, event.id);
+        }
+      }
+    } catch (e) {
+      debugPrint('Demo hatırlatmaları kurulamadı: $e');
+    }
   }
 
   /// Demo hayvanlardan herhangi biri (aynı ad, tür ve ırk) kayıtlı mı?
@@ -198,10 +228,8 @@ class SeedService {
   // Sıfırlama
   // ---------------------------------------------------------------------------
 
-  /// Tüm tablolardaki verileri tek transaction içinde siler ve
-  /// hayvan fotoğraflarını diskten temizler.
-  /// Not: Zamanlanmış bildirimlerin iptali Kişi 3'ün NotificationService
-  /// sınıfı hazır olunca Ayarlar ekranından yapılacak.
+  /// Tüm tablolardaki verileri tek transaction içinde siler, hayvan
+  /// fotoğraflarını diskten temizler ve bekleyen hatırlatmaları iptal eder.
   Future<void> clearAllData() async {
     final db = await _dbHelper.database;
 
@@ -210,6 +238,13 @@ class SeedService {
       'pets',
       columns: ['photo_path'],
       where: 'photo_path IS NOT NULL',
+    );
+
+    // Bildirim numaraları da kayıtlarla birlikte silineceği için önce alınır
+    final notificationRows = await db.query(
+      'care_events',
+      columns: ['notification_id'],
+      where: 'notification_id IS NOT NULL',
     );
 
     await db.transaction((txn) async {
@@ -222,6 +257,16 @@ class SeedService {
 
     for (final row in photoRows) {
       await _imageService.deleteImage(row['photo_path'] as String?);
+    }
+
+    try {
+      for (final row in notificationRows) {
+        await NotificationService.instance.cancelNotification(
+          row['notification_id'] as int,
+        );
+      }
+    } catch (e) {
+      debugPrint('Hatırlatmalar iptal edilemedi: $e');
     }
   }
 }
